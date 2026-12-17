@@ -24,7 +24,7 @@ pub fn build(b: *std.Build) !void {
     const target = b.standardTargetOptions(.{});
     const optimize = b.option(std.builtin.OptimizeMode, "Optimize", "Specify optimize mode") orelse .Debug;
     const multitarget = b.option(bool, "multitarget", "Build examples for Config.targets") orelse true;
-    const use_lua = b.option(bool, "use_lua", "Build Lua support where the target can run LuaJIT build tools") orelse true;
+    const use_lua = b.option(bool, "use_lua", "Build Lua support where the target can run LuaJIT build tools") orelse false;
 
     for (examples[0..]) |ex| {
         const binaries = try ex.build_fn(b, target, optimize, multitarget, use_lua);

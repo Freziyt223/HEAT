@@ -26,13 +26,13 @@ pub var renderer: renderer_enum = .vulkan;
 /// both `os_tag` and `cpu_arch`.
 var target_buffer: [2]std.Target.Query = .{
     .{ .cpu_arch = .x86_64, .os_tag = .windows },
-    .{ .cpu_arch = .x86_64, .os_tag = .linux },
+    .{ .cpu_arch = .x86_64, .os_tag = .linux, .abi = .gnu },
 };
 pub var targets: std.ArrayList(std.Target.Query) = blk: {
     var list = std.ArrayList(std.Target.Query).initBuffer(&target_buffer);
     list.items = &target_buffer;
     break :blk list;
 };
-pub var multitarget: bool = true;
+pub var multitarget: bool = false;
 
 pub fn default_profile() void {}

@@ -1,11 +1,14 @@
 const std = @import("std");
+const builtin = @import("builtin");
 const vulkan = @import("vulkan");
 const glfw = @import("glfw");
 const Interface = @import("Interface");
 const Conf = @import("Conf");
 const shared = @import("root.zig");
+const zgui = @import("zgui");
 const Self = @This();
 
+API_VERSION: u32 = vulkan.API_VERSION_1_2.toU32(),
 allocator: std.mem.Allocator,
 
 vbw: shared.BaseWrapper,
@@ -49,10 +52,12 @@ pub fn init(allocator: std.mem.Allocator) !Self {
 
     try self.initDevice(selection);
 
+    zgui.init(allocator);
     return self;
 }
 
 pub fn deinit(self: *Self) void {
+    zgui.deinit();
     self.deinitDevice();
 
     self.instance.destroyDebugUtilsMessengerEXT(
@@ -87,7 +92,7 @@ fn checkLayerSupport(self: *Self) !bool {
 
     defer self.allocator.free(available_layers);
 
-    for (shared.required_layer_names) |required| {
+    if (shared.enable_validation_layers) for (shared.required_layer_names) |required| {
         var found = false;
 
         for (available_layers) |available| {
@@ -107,7 +112,7 @@ fn checkLayerSupport(self: *Self) !bool {
         if (!found) {
             return false;
         }
-    }
+    };
 
     return true;
 }
@@ -123,7 +128,7 @@ inline fn createInstance(self: *Self) !void {
 
         .s_type = .application_info,
 
-        .api_version = vulkan.API_VERSION_1_2.toU32(),
+        .api_version = self.API_VERSION,
     };
 
     const glfwExtensions =
@@ -150,18 +155,23 @@ inline fn createInstance(self: *Self) !void {
         glfwExtensions,
     );
 
+    const enable_validation = shared.enable_validation_layers;
     const CreateInfo = vulkan.InstanceCreateInfo{
         .s_type = .instance_create_info,
-
         .p_application_info = &AppInfo,
 
         .enabled_extension_count = @intCast(extensions.len),
-
         .pp_enabled_extension_names = extensions.ptr,
 
-        .enabled_layer_count = shared.required_layer_names.len,
+        .enabled_layer_count = if (enable_validation)
+            @intCast(shared.required_layer_names.len)
+        else
+            0,
 
-        .pp_enabled_layer_names = @ptrCast(&shared.required_layer_names),
+        .pp_enabled_layer_names = if (enable_validation)
+            @ptrCast(&shared.required_layer_names)
+        else
+            null,
 
         .flags = .{
             .enumerate_portability_bit_khr = true,

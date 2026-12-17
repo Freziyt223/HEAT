@@ -200,27 +200,7 @@ fn addGuiModule(
     imgui.root_module.addCMacro("GLFW_INCLUDE_NONE", "1");
     gui.linkLibrary(imgui);
 
-    if (options.renderer == .bgfx or options.renderer == .automatic) {
-        const bgfx_dependency = b.dependency("zbgfx", .{
-            .target = target,
-            .optimize = optimize,
-        });
-        const bgfx = b.createModule(.{
-            .root_source_file = b.path("src/GUI/bgfx/main.zig"),
-            .target = target,
-            .optimize = optimize,
-            .imports = &.{
-                .{ .name = "Async", .module = core.async },
-                .{ .name = "TrackingAllocator", .module = core.tracking_allocator },
-                .{ .name = "Interface", .module = interface },
-                .{ .name = "zglfw", .module = glfw },
-                .{ .name = "zgui", .module = zgui },
-                .{ .name = "zbgfx", .module = bgfx_dependency.module("root") },
-            },
-        });
-        bgfx.linkLibrary(bgfx_dependency.artifact("bgfx"));
-        gui.addImport("bgfx", bgfx);
-    } else if (options.vulkan and options.renderer == .vulkan) {
+    if (options.vulkan and options.renderer == .vulkan) {
         const vulkan_headers = b.dependency("vulkan_headers", .{});
         const vulkan = b.dependency("vulkan_zig", .{
             .registry = vulkan_headers.path("registry/vk.xml"),

@@ -5,6 +5,7 @@ const Interface = @import("Interface");
 const shared = @import("root.zig");
 const Self = @This();
 const GraphicsContext = @import("global.zig");
+const zgui = @import("zgui");
 
 graphics_mutex: std.Io.Mutex = .init,
 window: *Interface.Window,
@@ -79,6 +80,9 @@ frame_state: std.atomic.Value(Interface.Renderer.FrameState) = .init(.idle),
 
 // Rendering variables
 rasterizaton_samples: vulkan.SampleCountFlags = .{ .@"1_bit" = true },
+
+// Imgui
+descriptor_pool: vulkan.DescriptorPool,
 
 const DeviceType = enum(u8) {
     global,
@@ -199,6 +203,7 @@ pub fn deinit(self: *Self, global: *GraphicsContext) void {
             .destroyed => return,
         }
     }
+    self.destroyImguiDescriptorPool();
 
     self.device.device.deviceWaitIdle() catch |err| {
         std.debug.print(
@@ -1139,7 +1144,6 @@ pub fn createDescriptorPool(self: *Self, info: Interface.Renderer.DescriptorPool
     try self.descriptor_pools.append(self.allocator, .{ .handle = native });
     return .{ .index = index, .generation = self.descriptor_pools.items[index].generation };
 }
-
 pub fn destroyDescriptorPool(self: *Self, handle: Interface.Renderer.DescriptorPool) void {
     const resource = self.getDescriptorPool(handle) catch return;
     self.device.device.destroyDescriptorPool(resource.handle, null);
@@ -1165,7 +1169,7 @@ pub fn allocateDescriptorSets(self: *Self, pool_handle: Interface.Renderer.Descr
     const handles = try allocator.alloc(Interface.Renderer.DescriptorSet, layouts.len);
     errdefer allocator.free(handles);
     try self.descriptor_sets.ensureUnusedCapacity(self.allocator, layouts.len);
-    try self.device.device.allocateDescriptorSets(pool.handle, &.{
+    try self.device.device.allocateDescriptorSets(&.{
         .s_type = .descriptor_set_allocate_info,
         .descriptor_pool = pool.handle,
         .descriptor_set_count = @intCast(layouts.len),
